@@ -1,0 +1,322 @@
+import React, { useState, useMemo } from 'react';
+import { RefreshCw, Leaf, Sun, Sunset, Coffee, Moon, Info, AlertCircle, Calendar, CheckCircle2, ShoppingBasket, ChevronDown, ChevronUp } from 'lucide-react';
+
+// Base de dados completa com correções de quantidades e termos em PT-BR
+const FULL_DATABASE = {
+  proteinas1: [
+    { nome: "Ovo", qtd: 1, unidade: "un.", medida: "1 unidade" },
+    { nome: "Iogurte Whey Verde Campo", qtd: 140, unidade: "g", medida: "1 pote / 9 col. sopa" },
+    { nome: "Iogurte Grego", qtd: 180, unidade: "g", medida: "12 colheres de sopa" },
+    { nome: "Peito de Frango", qtd: 70, unidade: "g", medida: "5 colheres de sopa" },
+    { nome: "Atum em lata", qtd: 70, unidade: "g", medida: "5 colheres de sopa" },
+    { nome: "Whey Protein", qtd: 30, unidade: "g", medida: "2 colheres de sopa" },
+    { nome: "Carne Moída", qtd: 80, unidade: "g", medida: "6 colheres de sopa" },
+    { nome: "Coalhada", qtd: 130, unidade: "g", medida: "8 colheres de sopa" },
+    { nome: "Cogumelos", qtd: 70, unidade: "g", medida: "1 xícara de chá" },
+    { nome: "Kefir de leite", qtd: 150, unidade: "ml", medida: "10 colheres de sopa" },
+  ],
+  proteinas2: [
+    { nome: "Peito de Frango Grelhado", qtd: 100, unidade: "g", medida: "1 filé médio" },
+    { nome: "Bife de Boi (Filé/Alcatra)", qtd: 100, unidade: "g", medida: "1 bife médio" },
+    { nome: "Peixe Branco Grelhado", qtd: 120, unidade: "g", medida: "1 filé médio" },
+    { nome: "Carne Moída (Patinho)", qtd: 100, unidade: "g", medida: "6 a 7 colheres de sopa" },
+    { nome: "Ovos", qtd: 2, unidade: "un.", medida: "2 unidades" },
+    { nome: "Salmão Grelhado", qtd: 100, unidade: "g", medida: "1 filé médio" },
+    { nome: "Camarão", qtd: 100, unidade: "g", medida: "10 unidades" },
+    { nome: "Lombo de Porco", qtd: 100, unidade: "g", medida: "1 fatia média" },
+  ],
+  carboidratos1: [
+    { nome: "Arroz Integral", qtd: 50, unidade: "g", medida: "2 colheres de sopa" },
+    { nome: "Batata-Doce", qtd: 100, unidade: "g", medida: "1/2 batata média" },
+    { nome: "Mandioca Cozida", qtd: 85, unidade: "g", medida: "1/2 xícara" },
+    { nome: "Batata-Inglesa", qtd: 80, unidade: "g", medida: "1/2 batata média" },
+    { nome: "Mandioquinha", qtd: 90, unidade: "g", medida: "1/2 xícara" },
+    { nome: "Quinoa", qtd: 50, unidade: "g", medida: "3 colheres de sopa" },
+    { nome: "Cuscuz de Milho", qtd: 40, unidade: "g", medida: "2 colheres de sopa" },
+  ],
+  carboidratos2: [
+    { nome: "Pão 100% Integral", qtd: 50, unidade: "g", medida: "1 fatia" },
+    { nome: "Aveia em Flocos", qtd: 10, unidade: "g", medida: "1 colher de sopa" },
+    { nome: "Tapioca (Goma)", qtd: 40, unidade: "g", medida: "2 colheres de sopa" },
+    { nome: "Pão de Fermentação Natural", qtd: 50, unidade: "g", medida: "1 fatia média" },
+    { nome: "Biscoito de Arroz", qtd: 25, unidade: "g", medida: "3 a 4 unidades" },
+  ],
+  frutas: [
+    { nome: "Maçã Fuji", qtd: 90, unidade: "g", medida: "1 un. pequena" },
+    { nome: "Banana Nanica", qtd: 65, unidade: "g", medida: "1 un. média" },
+    { nome: "Mamão Papaia", qtd: 135, unidade: "g", medida: "1/2 mamão pequeno" },
+    { nome: "Manga Palmer", qtd: 70, unidade: "g", medida: "1/2 manga" },
+    { nome: "Morango", qtd: 100, unidade: "g", medida: "5 un. grandes" },
+    { nome: "Melancia", qtd: 70, unidade: "g", medida: "1 fatia" },
+    { nome: "Uva", qtd: 56, unidade: "g", medida: "7 bagos" },
+  ],
+  queijosOleaginosas: [
+    { nome: "Pasta de Amendoim", qtd: 15, unidade: "g", medida: "1 col. sopa" },
+    { nome: "Castanha-do-Pará", qtd: 2, unidade: "un.", medida: "2 unidades" },
+    { nome: "Queijo Cottage", qtd: 50, unidade: "g", medida: "3 col. sopa" },
+    { nome: "Muçarela de Búfala", qtd: 20, unidade: "g", medida: "1 bola média" },
+    { nome: "Queijo Minas Frescal", qtd: 50, unidade: "g", medida: "1 fatia grossa" },
+    { nome: "Amêndoas", qtd: 7, unidade: "un.", medida: "7 unidades" },
+  ]
+};
+
+const DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+const categoryMapping = {
+  p1: 'proteinas1',
+  p2: 'proteinas2',
+  c1: 'carboidratos1',
+  c2: 'carboidratos2',
+  fruta: 'frutas',
+  extra: 'queijosOleaginosas'
+};
+
+const App = () => {
+  const [showPantry, setShowPantry] = useState(false);
+  const [pantry, setPantry] = useState(
+    Object.keys(FULL_DATABASE).reduce((acc, cat) => ({
+      ...acc,
+      [cat]: FULL_DATABASE[cat].map(item => item.nome)
+    }), {})
+  );
+
+  const [weeklyData, setWeeklyData] = useState(
+    DIAS_SEMANA.reduce((acc, dia) => ({
+      ...acc,
+      [dia]: {
+        isVesperaJejum: false,
+        selections: {
+          cafe: { p1: 0, fruta: 0, c2: 0, extra: 0 },
+          almoco: { p2: 0, c1: 0 },
+          lanche: { fruta: 0, p1: 0 },
+          jantar: { p2: 0, c1: 0 }
+        }
+      }
+    }), {})
+  );
+
+  const currentData = useMemo(() => {
+    const filtered = {};
+    Object.keys(FULL_DATABASE).forEach(cat => {
+      const items = FULL_DATABASE[cat].filter(item => pantry[cat].includes(item.nome));
+      filtered[cat] = items.length > 0 ? items : FULL_DATABASE[cat];
+    });
+    return filtered;
+  }, [pantry]);
+
+  const handleSwap = (dia, meal, category) => {
+    setWeeklyData(prev => {
+      const dayData = prev[dia];
+      const categorySize = currentData[categoryMapping[category]].length;
+      return {
+        ...prev,
+        [dia]: {
+          ...dayData,
+          selections: {
+            ...dayData.selections,
+            [meal]: {
+              ...dayData.selections[meal],
+              [category]: (dayData.selections[meal][category] + 1) % categorySize
+            }
+          }
+        }
+      };
+    });
+  };
+
+  const togglePantryItem = (category, itemName) => {
+    setPantry(prev => {
+      const currentItems = prev[category];
+      const newItems = currentItems.includes(itemName)
+        ? currentItems.filter(i => i !== itemName)
+        : [...currentItems, itemName];
+      return { ...prev, [category]: newItems };
+    });
+  };
+
+  const toggleJejum = (dia) => {
+    setWeeklyData(prev => ({
+      ...prev,
+      [dia]: { ...prev[dia], isVesperaJejum: !prev[dia].isVesperaJejum }
+    }));
+  };
+
+  const getItem = (dia, meal, category, multiplier = 1) => {
+    const dataKey = categoryMapping[category];
+    const availableItems = currentData[dataKey];
+    let index = weeklyData[dia].selections[meal][category];
+    if (index >= availableItems.length) index = 0;
+    
+    const item = availableItems[index];
+    const finalQtd = item.qtd * multiplier;
+    
+    return {
+      ...item,
+      displayQtd: finalQtd % 1 === 0 ? finalQtd : finalQtd.toFixed(1).replace('.', ','),
+      displayMedida: multiplier === 1.5 ? `${item.medida} + ½` : item.medida
+    };
+  };
+
+  const MiniFoodItem = ({ dia, meal, category, label, multiplier = 1 }) => {
+    const item = getItem(dia, meal, category, multiplier);
+    return (
+      <div className="group flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+        <div className="overflow-hidden">
+          <p className="text-[9px] font-bold text-slate-400 uppercase leading-none">{label}</p>
+          <p className="text-xs text-slate-700 font-semibold truncate leading-tight mt-0.5">
+            {item.nome} <span className="text-indigo-500 font-normal">({item.displayQtd}{item.unidade})</span>
+          </p>
+        </div>
+        <button 
+          onClick={() => handleSwap(dia, meal, category)}
+          className="p-1 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded transition-colors"
+        >
+          <RefreshCw size={12} />
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] p-4 md:p-8">
+      <div className="max-w-[1400px] mx-auto">
+        <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Calendar className="text-indigo-600" size={28} />
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase">Painel Nutricional</h1>
+            </div>
+            <p className="text-slate-500 font-medium italic">Planejamento semanal interativo</p>
+          </div>
+          
+          <button 
+            onClick={() => setShowPantry(!showPantry)}
+            className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg ${
+              showPantry ? 'bg-indigo-600 text-white shadow-indigo-200 scale-105' : 'bg-white text-slate-700 border border-slate-200'
+            }`}
+          >
+            <ShoppingBasket size={18} />
+            {showPantry ? 'FECHAR DESPENSA' : 'GERENCIAR DESPENSA'}
+            {showPantry ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+          </button>
+        </header>
+
+        {showPantry && (
+          <div className="mb-10 p-6 bg-white rounded-3xl border-2 border-indigo-100 shadow-xl animate-in slide-in-from-top duration-300">
+            <div className="flex items-center gap-2 mb-6 text-indigo-700">
+              <ShoppingBasket size={24} />
+              <h3 className="font-black text-lg tracking-tight uppercase">Minha Despensa</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+              {Object.keys(FULL_DATABASE).map(cat => (
+                <div key={cat} className="space-y-3">
+                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b pb-1">
+                    {cat === 'proteinas1' ? 'Proteínas (Tabela 1)' : 
+                     cat === 'proteinas2' ? 'Proteínas (Tabela 2)' : 
+                     cat === 'carboidratos1' ? 'Carboidratos (Tabela 1)' : 
+                     cat === 'carboidratos2' ? 'Carboidratos (Tabela 2)' : 
+                     cat === 'frutas' ? 'Frutas' : 'Queijos & Oleaginosas'}
+                  </h4>
+                  <div className="space-y-1 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                    {FULL_DATABASE[cat].map(item => (
+                      <label key={item.nome} className="flex items-center gap-2 p-2 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
+                        <input 
+                          type="checkbox" 
+                          className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          checked={pantry[cat].includes(item.nome)}
+                          onChange={() => togglePantryItem(cat, item.nome)}
+                        />
+                        <span className="text-xs font-semibold text-slate-600">{item.nome}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {DIAS_SEMANA.map((dia) => (
+            <div key={dia} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col group hover:shadow-md transition-shadow">
+              <div className={`p-4 flex items-center justify-between transition-colors ${weeklyData[dia].isVesperaJejum ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white'}`}>
+                <div>
+                  <h2 className="text-xl font-black">{dia}</h2>
+                  <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest">Plano Diário</p>
+                </div>
+                <button 
+                  onClick={() => toggleJejum(dia)}
+                  className={`p-2 rounded-xl transition-all ${weeklyData[dia].isVesperaJejum ? 'bg-white/20' : 'bg-slate-800 hover:bg-slate-700'}`}
+                  title="Marcar como véspera de jejum"
+                >
+                  <AlertCircle size={20} className={weeklyData[dia].isVesperaJejum ? 'text-white' : 'text-slate-400'} />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-5 flex-1 overflow-y-auto max-h-[600px]">
+                <div>
+                  <div className="flex items-center gap-2 mb-2 text-amber-600 font-bold text-xs uppercase">
+                    <Coffee size={14} /> Café da Manhã (08h)
+                  </div>
+                  <div className="bg-slate-50/50 rounded-xl p-2 px-3 border border-slate-100">
+                    <MiniFoodItem dia={dia} meal="cafe" category="p1" label="Proteína (T1)" />
+                    <MiniFoodItem dia={dia} meal="cafe" category="fruta" label="Fruta" />
+                    <MiniFoodItem dia={dia} meal="cafe" category="c2" label="Carboidrato (T2)" />
+                    <MiniFoodItem dia={dia} meal="cafe" category="extra" label="Queijo / Oleag." />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-2 text-orange-600 font-bold text-xs uppercase">
+                    <Sun size={14} /> Almoço (12h)
+                  </div>
+                  <div className="bg-slate-50/50 rounded-xl p-2 px-3 border border-slate-100">
+                    <MiniFoodItem dia={dia} meal="almoco" category="p2" label="Proteína (T2)" multiplier={1.5} />
+                    <MiniFoodItem dia={dia} meal="almoco" category="c1" label="Carboidrato (T1)" multiplier={1.5} />
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-emerald-600 font-bold bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-100">
+                      <Leaf size={10} /> +200G LEGUMES & FOLHAS
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-2 text-pink-500 font-bold text-xs uppercase">
+                    <Sunset size={14} /> Lanche da Tarde (16h)
+                  </div>
+                  <div className="bg-slate-50/50 rounded-xl p-2 px-3 border border-slate-100">
+                    <MiniFoodItem dia={dia} meal="lanche" category="fruta" label="Fruta" />
+                    <MiniFoodItem dia={dia} meal="lanche" category="p1" label="Proteína (T1)" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-2 text-indigo-700 font-bold text-xs uppercase">
+                    <Moon size={14} /> Jantar (20h)
+                  </div>
+                  <div className={`rounded-xl p-2 px-3 border transition-colors ${weeklyData[dia].isVesperaJejum ? 'bg-amber-50 border-amber-100' : 'bg-slate-50/50 border-slate-100'}`}>
+                    <MiniFoodItem dia={dia} meal="jantar" category="p2" label="Proteína (T2)" />
+                    {!weeklyData[dia].isVesperaJejum ? (
+                      <MiniFoodItem dia={dia} meal="jantar" category="c1" label="Carboidrato (T1)" />
+                    ) : (
+                      <div className="py-2 text-center border-t border-amber-200 mt-1">
+                        <p className="text-[9px] text-amber-700 font-black uppercase leading-none tracking-tighter">🚫 RESTRIÇÃO DE JEJUM</p>
+                        <p className="text-[8px] text-amber-600 italic mt-0.5">Sem carboidrato/fruta</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-2">
+                 <CheckCircle2 size={14} className="text-emerald-500" />
+                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Quantidades Conferidas</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
